@@ -1,0 +1,126 @@
+Data Analysis Dashboard
+
+Tech Stack: Python, Pandas, Matplotlib, MySQL
+
+Automated data extraction from MySQL, processed with Pandas, and visualized using Matplotlib for reporting.
+
+** pip install mysql-connector-python pandas matplotlib schedule
+*pip install mysql-connector-python
+
+
+
+Execute below commands in mysql:
+--------------------------------
+Create Database & Table
+------------------------
+CREATE DATABASE IF NOT EXISTS yourdatabase;
+
+USE yourdatabase;
+
+CREATE TABLE IF NOT EXISTS sales_table (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    date DATE NOT NULL,
+    sales INT NOT NULL
+);
+
+
+Insert Sample Data
+------------------
+INSERT INTO sales_table (date, sales) VALUES
+('2025-07-21', 1200),
+('2025-07-22', 950),
+('2025-07-23', 1350),
+('2025-07-24', 1600),
+('2025-07-25', 900),
+('2025-07-26', 2000),
+('2025-07-27', 1750),
+('2025-07-28', 2100),
+('2025-07-29', 1950),
+('2025-07-30', 1850),
+('2025-07-31', 2200),
+('2025-08-01', 1400),
+('2025-08-02', 1700),
+('2025-08-03', 1250),
+('2025-08-04', 1900),
+('2025-08-05', 2300),
+('2025-08-06', 2450),
+('2025-08-07', 2100),
+('2025-08-08', 1800),
+('2025-08-09', 1950),
+('2025-08-10', 2500),
+('2025-08-11', 2400),
+('2025-08-12', 2200),
+('2025-08-13', 2600),
+('2025-08-14', 2700),
+('2025-08-15', 2800),
+('2025-08-16', 2900),
+('2025-08-17', 3100),
+('2025-08-18', 2950),
+('2025-08-19', 3200);
+
+Verify
+------
+SELECT * FROM sales_table LIMIT 10;
+
+
+
+
+import mysql.connector
+import pandas as pd
+import matplotlib.pyplot as plt
+import schedule
+import time
+from datetime import datetime
+
+# 1. Function to fetch data from MySQL
+def fetch_data():
+    conn = mysql.connector.connect(
+        host="localhost",
+        user="root",
+        password="yourpassword",
+        database="yourdatabase"
+    )
+    query = "SELECT date, sales FROM sales_table;"
+    df = pd.read_sql(query, conn)
+    conn.close()
+    return df
+
+# 2. Process data using Pandas
+def process_data(df):
+    df['date'] = pd.to_datetime(df['date'])
+    df = df.groupby('date')['sales'].sum().reset_index()
+    return df
+
+# 3. Create visualization
+def create_chart(df):
+    plt.figure(figsize=(8,5))
+    plt.plot(df['date'], df['sales'], marker='o')
+    plt.title("Daily Sales Report")
+    plt.xlabel("Date")
+    plt.ylabel("Sales")
+    plt.grid(True)
+    
+    filename = f"sales_report_{datetime.now().strftime('%Y%m%d')}.png"
+    plt.savefig(filename)
+    plt.close()
+    print(f"Report saved: {filename}")
+
+# 4. Main task to run
+def job():
+    print(f"Running report at {datetime.now()}")
+    data = fetch_data()
+    processed = process_data(data)
+    create_chart(processed)
+
+# 5. Schedule to run daily at 6 PM
+schedule.every().day.at("18:00").do(job)
+
+# 6. Keep the script running
+while True:
+    schedule.run_pending()
+    time.sleep(60)
+
+
+
+
+
